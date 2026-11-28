@@ -399,6 +399,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
       <div class="field"><label for="f-nick" id="l-nick"></label><input id="f-nick" type="text" maxlength="32" autocomplete="off" spellcheck="false"></div>
       <div class="field"><label for="f-mail" id="l-mail"></label><input id="f-mail" type="email" maxlength="120" autocomplete="email"></div>
       <label class="chk"><input type="checkbox" id="f-ext"><span id="l-ext"></span></label>
+      <div id="dcbox" style="display:none;margin:2px 0 14px">
+        <p class="note" id="dc-info" style="margin:0 0 8px;text-align:left"></p>
+        <a class="btn btn-ghost btn-sm" id="dc-login" href="#"></a>
+      </div>
     </div>
     <ol>
       <li data-i="m1">Skopiuj opis wpłaty poniżej i dopisz swój nick z Discorda.</li>
@@ -488,6 +492,8 @@ document.querySelectorAll(".js-discord").forEach(a => { if (CONFIG.discord) a.hr
 
 const modal = document.getElementById("modal");
 let shopState = "loading"; // loading = sprawdzamy serwer sklepu, ready = zakup dziala, off = sklep niedostepny
+let shopDiscord = false; // serwer ma skonfigurowany Discord (przycisk logowania przed zakupem)
+let dcPre = null, dcPreErr = ""; // { tk, name, at } - bilet z logowania Discordem PRZED zakupem (30 min), blad powrotu
 let shopFree = false;      // true = zakup bez platnosci (wlacza serwer, np. dopoki Przelewy24 nie jest podlaczone)
 const SHOP = {
   pl: {
@@ -495,7 +501,7 @@ const SHOP = {
     wait:"Łączenie z płatnością…", connecting:"Łączenie z systemem płatności…", nick_bad:"Nick musi mieć od 3 do 16 znaków.", mail_bad:"Podaj poprawny adres e-mail.",
     err:"Nie udało się rozpocząć płatności.", net:"Brak połączenia z serwerem sklepu. Spróbuj za chwilę.", hint:"Po płatności od razu zobaczysz kod licencji i link do pobrania.", off:"Plan chwilowo niedostępny.",
     pay_free:"Zamów (bez płatności)", hint_free:"Na razie zakup jest bezpłatny — kod licencji dostaniesz od razu po zamówieniu.", mail_opt:"E-mail (opcjonalnie)", free_banner:"Na razie zakup jest bezpłatny — wybierz plan i odbierz licencję od razu.",
-    o_done:"Zamówienie zrealizowane!", dc_h:"Ranga na Discordzie", dc_connect:"Połącz Discord i odbierz rangę", dc_relink:"Połącz inne konto Discord / odśwież", dc_linked_role:"Połączono: {name} — ranga nadana.", dc_linked_norole:"Połączono: {name} — rangi jeszcze nie ma (dołącz na serwer Discord, potem odśwież).", dc_join:"Dołącz na serwer Discord", dc_ok:"Gotowe! Ranga została nadana.", dc_nomember:"Konto połączone, ale nie ma Cię na naszym serwerze Discord — dołącz, a ranga pojawi się automatycznie w ciągu kilku minut.", dc_denied:"Logowanie Discordem zostało anulowane.", dc_err:"Nie udało się połączyć z Discordem. Spróbuj ponownie później.", dc_norole:"Konto połączone, ale dla tego pakietu nie ustawiono jeszcze rangi — napisz w tickecie na Discordzie.", dc_inactive:"Konto połączone, ale licencja nie jest teraz aktywna.", o_mailing:"Wysyłamy kod i link także na Twój e-mail…", o_mailed:"Kod i link wysłaliśmy też na Twój adres e-mail.", o_resend:"Wyślij e-mail ponownie", o_resent:"Wysłano!", o_resend_err:"Nie udało się wysłać. Spróbuj później.",
+    o_done:"Zamówienie zrealizowane!", dc_pre_btn:"Połącz Discord (ranga po zakupie automatycznie)", dc_pre_btn2:"Zmień konto Discord", dc_pre_info:"Opcjonalnie: zaloguj się Discordem, a po zakupie sam dodamy Cię na serwer i nadamy rangę klienta — bez dodatkowych kroków.", dc_pre_ok:"Discord: {name} ✓ — po zakupie ranga klienta pojawi się automatycznie.", dc_pre_denied:"Logowanie Discordem zostało anulowane — możesz kupić bez niego i połączyć konto później.", dc_pre_err:"Nie udało się połączyć z Discordem — możesz kupić bez niego i połączyć konto później.", dc_h:"Ranga na Discordzie", dc_connect:"Połącz Discord i odbierz rangę", dc_relink:"Połącz inne konto Discord / odśwież", dc_linked_role:"Połączono: {name} — ranga nadana.", dc_linked_norole:"Połączono: {name} — rangi jeszcze nie ma (dołącz na serwer Discord, potem odśwież).", dc_join:"Dołącz na serwer Discord", dc_ok:"Gotowe! Ranga została nadana.", dc_nomember:"Konto połączone, ale nie ma Cię na naszym serwerze Discord — dołącz, a ranga pojawi się automatycznie w ciągu kilku minut.", dc_denied:"Logowanie Discordem zostało anulowane.", dc_err:"Nie udało się połączyć z Discordem. Spróbuj ponownie później.", dc_norole:"Konto połączone, ale dla tego pakietu nie ustawiono jeszcze rangi — napisz w tickecie na Discordzie.", dc_inactive:"Konto połączone, ale licencja nie jest teraz aktywna.", o_mailing:"Wysyłamy kod i link także na Twój e-mail…", o_mailed:"Kod i link wysłaliśmy też na Twój adres e-mail.", o_resend:"Wyślij e-mail ponownie", o_resent:"Wysłano!", o_resend_err:"Nie udało się wysłać. Spróbuj później.",
     s2p_f:"Kliknij „Zamów” — na razie bez płatności.", a1_f:"Wybierz plan, wybierz swój nick (wpiszesz go w programie razem z kodem) i kliknij „Zamów”. Na razie zakup jest bezpłatny — kod licencji i link do pobrania zobaczysz od razu.",
     o_h:"Twoje zamówienie", o_pending:"Czekamy na potwierdzenie płatności…", o_pending2:"To zwykle trwa kilka sekund. Nie zamykaj tej strony.", o_paid:"Płatność potwierdzona!",
     o_code:"Twój kod licencji", o_how:"W STClient wpisz dowolny nick (np. <b>{nick}</b>) i ten kod – nick możesz później zmienić bez utraty licencji. Kod działa tylko raz.", o_copy:"Kopiuj kod", o_copied:"Skopiowano!", o_dl:"Pobierz STClient",
@@ -512,7 +518,7 @@ const SHOP = {
     wait:"Connecting to payment…", connecting:"Connecting to the payment system…", nick_bad:"Nickname must be 3 to 16 characters.", mail_bad:"Enter a valid e-mail address.",
     err:"Could not start the payment.", net:"Cannot reach the store server. Try again in a moment.", hint:"After payment you will immediately see your license code and download link.", off:"This plan is temporarily unavailable.",
     pay_free:"Order (no payment)", hint_free:"Purchases are free for now — you will get your license code right after ordering.", mail_opt:"E-mail (optional)", free_banner:"Purchases are free for now — pick a plan and get your license instantly.",
-    o_done:"Order completed!", dc_h:"Discord role", dc_connect:"Connect Discord and get your role", dc_relink:"Connect another Discord account / refresh", dc_linked_role:"Connected: {name} — role granted.", dc_linked_norole:"Connected: {name} — no role yet (join our Discord server, then refresh).", dc_join:"Join the Discord server", dc_ok:"Done! Your role has been granted.", dc_nomember:"Account connected, but you are not on our Discord server — join and the role will appear automatically within minutes.", dc_denied:"Discord login was cancelled.", dc_err:"Could not connect to Discord. Please try again later.", dc_norole:"Account connected, but no role is set for this package yet — open a ticket on Discord.", dc_inactive:"Account connected, but the license is not active right now.", o_mailing:"We are also sending the code and link to your e-mail…", o_mailed:"We also sent the code and link to your e-mail.", o_resend:"Resend e-mail", o_resent:"Sent!", o_resend_err:"Could not send. Try again later.",
+    o_done:"Order completed!", dc_pre_btn:"Connect Discord (role granted automatically after purchase)", dc_pre_btn2:"Change Discord account", dc_pre_info:"Optional: sign in with Discord and after purchase we will add you to the server and grant the customer role automatically — no extra steps.", dc_pre_ok:"Discord: {name} ✓ — the customer role will appear automatically after purchase.", dc_pre_denied:"Discord sign-in was cancelled — you can buy without it and connect later.", dc_pre_err:"Could not connect to Discord — you can buy without it and connect later.", dc_h:"Discord role", dc_connect:"Connect Discord and get your role", dc_relink:"Connect another Discord account / refresh", dc_linked_role:"Connected: {name} — role granted.", dc_linked_norole:"Connected: {name} — no role yet (join our Discord server, then refresh).", dc_join:"Join the Discord server", dc_ok:"Done! Your role has been granted.", dc_nomember:"Account connected, but you are not on our Discord server — join and the role will appear automatically within minutes.", dc_denied:"Discord login was cancelled.", dc_err:"Could not connect to Discord. Please try again later.", dc_norole:"Account connected, but no role is set for this package yet — open a ticket on Discord.", dc_inactive:"Account connected, but the license is not active right now.", o_mailing:"We are also sending the code and link to your e-mail…", o_mailed:"We also sent the code and link to your e-mail.", o_resend:"Resend e-mail", o_resent:"Sent!", o_resend_err:"Could not send. Try again later.",
     s2p_f:"Click “Order” — no payment for now.", a1_f:"Pick a plan, choose your nickname (you will enter it in the app with the code) and click “Order”. Purchases are free for now — you will see your license code and download link immediately.",
     o_h:"Your order", o_pending:"Waiting for payment confirmation…", o_pending2:"This usually takes a few seconds. Do not close this page.", o_paid:"Payment confirmed!",
     o_code:"Your license code", o_how:"In STClient enter any nickname (e.g. <b>{nick}</b>) and this code – you can change the nickname later without losing the license. The code works only once.", o_copy:"Copy code", o_copied:"Copied!", o_dl:"Download STClient",
@@ -546,6 +552,15 @@ function fillModal(){
   } else {
     go.setAttribute("aria-disabled","true"); note.textContent = T[lang].soon;
   }
+  const dcb = document.getElementById("dcbox");
+  if (dcb) {
+    dcb.style.display = auto && shopDiscord ? "" : "none";
+    const dcOk = dcPre && Date.now() - dcPre.at < 25 * 60 * 1000;
+    const di = document.getElementById("dc-info");
+    di.textContent = dcOk ? sh("dc_pre_ok").replace("{name}", dcPre.name) : dcPreErr ? sh(dcPreErr) : sh("dc_pre_info");
+    di.style.color = dcOk ? "var(--ok)" : dcPreErr ? "#ff8fa3" : "";
+    const lg = document.getElementById("dc-login"); lg.textContent = sh(dcOk ? "dc_pre_btn2" : "dc_pre_btn"); lg.href = CONFIG.api + "/v1/discord/login";
+  }
   const fb = document.getElementById("freebanner"); if (fb) { fb.style.display = shopFree && auto ? "" : "none"; fb.textContent = sh("free_banner"); }
   const nv = document.getElementById("nav-order"); if (nv) nv.textContent = sh("nav");
   if (typeof omodal !== "undefined" && omodal.classList.contains("open") && lastJ) renderOrder(lastJ);
@@ -571,7 +586,7 @@ function applyShopTexts(){ for (const l of ["pl","en"]) for (const k of ["s1p","
     const r = await fetch(CONFIG.api + "/v1/shop/plans", { cache: "no-store", signal: ctl.signal });
     const j = await r.json();
     if (j && j.ok && (j.configured || j.free)) {
-      shopFree = !!j.free;
+      shopFree = !!j.free; shopDiscord = !!j.discord;
       for (const [k, p] of Object.entries(j.plans)) {
         if (!PLANS[k]) continue;
         PLANS[k].price = p.pricePln; PLANS[k].active = p.active;
@@ -584,6 +599,9 @@ function applyShopTexts(){ for (const l of ["pl","en"]) for (const k of ["s1p","
   setLang(lang);
 })();
 
+document.getElementById("dc-login").addEventListener("click", () => {
+  try { sessionStorage.setItem("stc_buy", JSON.stringify({ plan: curPlan, nick: document.getElementById("f-nick").value, mail: document.getElementById("f-mail").value, ext: document.getElementById("f-ext").checked })); } catch (err) {}
+});
 document.getElementById("m-go").addEventListener("click", async e => {
   if (shopState !== "ready") return;
   e.preventDefault();
@@ -596,10 +614,11 @@ document.getElementById("m-go").addEventListener("click", async e => {
   go.setAttribute("aria-disabled", "true"); note.textContent = sh("wait");
   try {
     const r = await fetch(CONFIG.api + "/v1/shop/order", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan: curPlan, nick, email: mail, extend: document.getElementById("f-ext").checked }) });
+      body: JSON.stringify({ plan: curPlan, nick, email: mail, extend: document.getElementById("f-ext").checked, lang, discordTicket: dcPre && Date.now() - dcPre.at < 25 * 60 * 1000 ? dcPre.tk : undefined }) });
     const j = await r.json();
     if (r.ok && (j.url || j.free)) {
       const ord = { id: j.orderId, t: j.token, at: Date.now() };
+      dcPre = null; try { sessionStorage.removeItem("stc_dc"); } catch (err) {}
       try { localStorage.setItem("stc_order", JSON.stringify(ord)); } catch (err) {}
       if (j.free) { // bez platnosci: zamowienie jest od razu zrealizowane - pokazujemy kod bez przekierowania
         modal.classList.remove("open"); go.removeAttribute("aria-disabled"); note.textContent = "";
@@ -670,6 +689,21 @@ function renderOrder(j){
   const rt = document.getElementById("o-retry"); if (rt) rt.onclick = () => { closeOrder(); location.hash = "#cennik"; };
 }
 (function(){
+  try { const s = JSON.parse(sessionStorage.getItem("stc_dc") || "null"); if (s && s.tk && Date.now() - s.at < 25 * 60 * 1000) dcPre = s; } catch (e) {}
+  const q0 = new URLSearchParams(location.search);
+  if (q0.get("dctk") || q0.get("dcerr")) {
+    if (q0.get("dctk")) { dcPre = { tk: q0.get("dctk"), name: q0.get("dcname") || "", at: Date.now() }; try { sessionStorage.setItem("stc_dc", JSON.stringify(dcPre)); } catch (e) {} dcPreErr = ""; }
+    else dcPreErr = q0.get("dcerr") === "denied" ? "dc_pre_denied" : "dc_pre_err";
+    history.replaceState(null, "", location.pathname + location.hash);
+    // odtworz okno zakupu tak, jak uzytkownik je zostawil (pakiet, nick, e-mail)
+    setTimeout(() => {
+      try {
+        const sv = JSON.parse(sessionStorage.getItem("stc_buy") || "null");
+        if (sv && PLANS[sv.plan]) { curPlan = sv.plan; fillModal(); modal.classList.add("open"); document.getElementById("f-nick").value = sv.nick || ""; document.getElementById("f-mail").value = sv.mail || ""; document.getElementById("f-ext").checked = !!sv.ext; sessionStorage.removeItem("stc_buy"); }
+      } catch (e) {}
+      fillModal();
+    }, 60);
+  }
   const q = new URLSearchParams(location.search), id = q.get("zamowienie");
   let t = q.get("t");
   dcResult = q.get("discord") || "";
