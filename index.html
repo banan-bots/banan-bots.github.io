@@ -490,37 +490,37 @@ let shopState = "loading"; // loading = sprawdzamy serwer sklepu, ready = zakup 
 let shopFree = false;      // true = zakup bez platnosci (wlacza serwer, np. dopoki Przelewy24 nie jest podlaczone)
 const SHOP = {
   pl: {
-    nick:"Nick w STClient (3–16 znaków)", mail:"E-mail (wymaga go operator płatności)", ext:"Przedłużam istniejącą licencję tego nicka", pay:"Zapłać przez Przelewy24",
+    nick:"Wybierz swój nick (3–16 znaków) — wpiszesz go w STClient razem z kodem", mail:"E-mail (wymaga go operator płatności)", ext:"Przedłużam istniejącą licencję tego nicka", pay:"Zapłać przez Przelewy24",
     wait:"Łączenie z płatnością…", connecting:"Łączenie z systemem płatności…", nick_bad:"Nick musi mieć od 3 do 16 znaków.", mail_bad:"Podaj poprawny adres e-mail.",
     err:"Nie udało się rozpocząć płatności.", net:"Brak połączenia z serwerem sklepu. Spróbuj za chwilę.", hint:"Po płatności od razu zobaczysz kod licencji i link do pobrania.", off:"Plan chwilowo niedostępny.",
     pay_free:"Zamów (bez płatności)", hint_free:"Na razie zakup jest bezpłatny — kod licencji dostaniesz od razu po zamówieniu.", mail_opt:"E-mail (opcjonalnie)", free_banner:"Na razie zakup jest bezpłatny — wybierz plan i odbierz licencję od razu.",
     o_done:"Zamówienie zrealizowane!",
-    s2p_f:"Kliknij „Zamów” — na razie bez płatności.", a1_f:"Wybierz plan, wpisz nick z programu i kliknij „Zamów”. Na razie zakup jest bezpłatny — kod licencji i link do pobrania zobaczysz od razu.",
+    s2p_f:"Kliknij „Zamów” — na razie bez płatności.", a1_f:"Wybierz plan, wybierz swój nick (wpiszesz go w programie razem z kodem) i kliknij „Zamów”. Na razie zakup jest bezpłatny — kod licencji i link do pobrania zobaczysz od razu.",
     o_h:"Twoje zamówienie", o_pending:"Czekamy na potwierdzenie płatności…", o_pending2:"To zwykle trwa kilka sekund. Nie zamykaj tej strony.", o_paid:"Płatność potwierdzona!",
     o_code:"Twój kod licencji", o_how:"W STClient wpisz nick <b>{nick}</b> i ten kod. Kod działa tylko raz.", o_copy:"Kopiuj kod", o_copied:"Skopiowano!", o_dl:"Pobierz STClient",
     o_nodl:"Link do pobrania pojawi się, gdy plik będzie dostępny — napisz w tickecie na Discordzie.", o_used:"Kod z tego zamówienia został już użyty w programie.", o_lost:"Zapisz kod w bezpiecznym miejscu — po aktywacji nie będzie już wyświetlany.",
     o_ext:"Licencja przedłużona.", o_until:"Ważna do:", o_forever:"Licencja na zawsze.", o_expired:"Zamówienie wygasło albo płatność nie została dokończona.", o_retry:"Kup ponownie",
     o_ref:"To zamówienie zostało zwrócone.", o_err:"Nie można odczytać zamówienia. Sprawdź połączenie i odśwież stronę.", o_wait_long:"Płatność jeszcze nie dotarła. Jeśli już zapłaciłeś, poczekaj chwilę i odśwież stronę — zamówienie jest zapisane w tej przeglądarce (menu „Moje zamówienie”).", nav:"Moje zamówienie",
-    s1p:"Kliknij „Kup teraz”, wpisz nick, którego używasz w STClient, oraz e-mail.", s2p:"Zapłać BLIK-iem, przelewem albo kartą na bezpiecznej stronie Przelewy24.",
+    s1p:"Kliknij „Kup teraz” i wybierz swój nick (wpiszesz go później w STClient razem z kodem) oraz podaj e-mail.", s2p:"Zapłać BLIK-iem, przelewem albo kartą na bezpiecznej stronie Przelewy24.",
     s3p:"Kod licencji i link do pobrania pojawiają się od razu po płatności — wpisz nick i kod w STClient.",
-    a1:"Wybierz plan, wpisz nick z programu i e-mail, a potem zapłać w Przelewy24. Kod licencji i link do pobrania zobaczysz natychmiast po płatności.",
+    a1:"Wybierz plan, wybierz swój nick i podaj e-mail, a potem zapłać w Przelewy24. Kod licencji i link do pobrania zobaczysz natychmiast po płatności.",
     a2:"Automatycznie, zaraz po potwierdzeniu płatności. Rangę 💎 Klient na Discordzie możesz odebrać w tickecie, podając swój nick."
   },
   en: {
-    nick:"STClient nickname (3–16 characters)", mail:"E-mail (required by the payment operator)", ext:"I am extending an existing license of this nickname", pay:"Pay with Przelewy24",
+    nick:"Choose your nickname (3–16 characters) — you will enter it in STClient together with the code", mail:"E-mail (required by the payment operator)", ext:"I am extending an existing license of this nickname", pay:"Pay with Przelewy24",
     wait:"Connecting to payment…", connecting:"Connecting to the payment system…", nick_bad:"Nickname must be 3 to 16 characters.", mail_bad:"Enter a valid e-mail address.",
     err:"Could not start the payment.", net:"Cannot reach the store server. Try again in a moment.", hint:"After payment you will immediately see your license code and download link.", off:"This plan is temporarily unavailable.",
     pay_free:"Order (no payment)", hint_free:"Purchases are free for now — you will get your license code right after ordering.", mail_opt:"E-mail (optional)", free_banner:"Purchases are free for now — pick a plan and get your license instantly.",
     o_done:"Order completed!",
-    s2p_f:"Click “Order” — no payment for now.", a1_f:"Pick a plan, enter your in-app nickname and click “Order”. Purchases are free for now — you will see your license code and download link immediately.",
+    s2p_f:"Click “Order” — no payment for now.", a1_f:"Pick a plan, choose your nickname (you will enter it in the app with the code) and click “Order”. Purchases are free for now — you will see your license code and download link immediately.",
     o_h:"Your order", o_pending:"Waiting for payment confirmation…", o_pending2:"This usually takes a few seconds. Do not close this page.", o_paid:"Payment confirmed!",
     o_code:"Your license code", o_how:"In STClient enter the nickname <b>{nick}</b> and this code. The code works only once.", o_copy:"Copy code", o_copied:"Copied!", o_dl:"Download STClient",
     o_nodl:"The download link will appear when the file is available — open a ticket on Discord.", o_used:"The code from this order has already been used in the app.", o_lost:"Keep the code somewhere safe — it will not be shown after activation.",
     o_ext:"License extended.", o_until:"Valid until:", o_forever:"Lifetime license.", o_expired:"The order expired or the payment was not completed.", o_retry:"Buy again",
     o_ref:"This order has been refunded.", o_err:"Cannot read the order. Check your connection and refresh the page.", o_wait_long:"The payment has not arrived yet. If you already paid, wait a moment and refresh — the order is saved in this browser (“My order” menu).", nav:"My order",
-    s1p:"Click “Buy now”, enter the nickname you use in STClient and your e-mail.", s2p:"Pay with BLIK, bank transfer or card on the secure Przelewy24 page.",
+    s1p:"Click “Buy now”, choose your nickname (you will enter it in STClient together with the code) and your e-mail.", s2p:"Pay with BLIK, bank transfer or card on the secure Przelewy24 page.",
     s3p:"Your license code and download link appear right after payment — enter the nickname and code in STClient.",
-    a1:"Pick a plan, enter your in-app nickname and e-mail, then pay with Przelewy24. You will see your license code and download link right after payment.",
+    a1:"Pick a plan, choose your nickname and enter your e-mail, then pay with Przelewy24. You will see your license code and download link right after payment.",
     a2:"Automatically, right after the payment is confirmed. You can get the 💎 Customer role on Discord by opening a ticket with your nickname."
   }
 };
