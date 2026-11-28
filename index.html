@@ -285,6 +285,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
         <div class="eyebrow" data-i="pr_eye">Cennik</div>
         <h2 data-i="pr_h">Wybierz swój plan</h2>
         <p data-i="pr_p">Prosta cena, bez ukrytych opłat. Płatność jednorazowa — BLIK, przelew, karta, PayPal lub Paysafecard.</p>
+        <p id="freebanner" style="display:none;color:var(--ok);font-weight:700;margin-top:10px"></p>
       </div>
       <div class="plans">
         <div class="plan reveal">
@@ -420,9 +421,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 <script>
 /* ===== KONFIGURACJA — tutaj wklej linki ===== */
 const CONFIG = {
-  tipply: "https://tipply.pl/@MoneyShop",   // link do płatności (Tipply)
   discord: "https://discord.gg/nnpRduATne",  // stałe zaproszenie na Discord STClient (nie wygasa)
-  api: "https://stclient-licencje.onrender.com"  // serwer licencji i sklepu (automatyczny zakup przez Przelewy24); gdy płatności nie są skonfigurowane, strona używa zakupu przez Tipply
+  api: "https://stclient-licencje.onrender.com"  // serwer licencji i sklepu (zakup bez płatności albo przez Przelewy24 - decyduje serwer, przełącznik w STClient Panel)
 };
 
 const PLANS = {
@@ -465,7 +465,8 @@ const T = {
   }
 };
 const PL = {}; document.querySelectorAll("[data-i]").forEach(e => PL[e.dataset.i] = e.innerHTML);
-Object.assign(PL, {copied:"Skopiowano!", soon:"Płatności zostaną uruchomione wkrótce — zakupy nie są jeszcze dostępne.", cur:"zł"});
+Object.assign(PL, {copied:"Skopiowano!", soon:"Zakupy są chwilowo niedostępne — spróbuj za chwilę.", cur:"zł"});
+T.en.soon = "Purchases are temporarily unavailable — please try again in a moment.";
 T.pl = PL;
 
 let lang = "pl";
@@ -485,12 +486,16 @@ document.querySelectorAll(".lang button").forEach(b => b.onclick = () => setLang
 document.querySelectorAll(".js-discord").forEach(a => { if (CONFIG.discord) a.href = CONFIG.discord; else a.removeAttribute("target"); });
 
 const modal = document.getElementById("modal");
-let shopState = "loading"; // loading = sprawdzamy serwer sklepu, ready = automatyczny zakup, off = zakup przez Tipply (jak dotychczas)
+let shopState = "loading"; // loading = sprawdzamy serwer sklepu, ready = zakup dziala, off = sklep niedostepny
+let shopFree = false;      // true = zakup bez platnosci (wlacza serwer, np. dopoki Przelewy24 nie jest podlaczone)
 const SHOP = {
   pl: {
     nick:"Nick w STClient (3–16 znaków)", mail:"E-mail (wymaga go operator płatności)", ext:"Przedłużam istniejącą licencję tego nicka", pay:"Zapłać przez Przelewy24",
     wait:"Łączenie z płatnością…", connecting:"Łączenie z systemem płatności…", nick_bad:"Nick musi mieć od 3 do 16 znaków.", mail_bad:"Podaj poprawny adres e-mail.",
     err:"Nie udało się rozpocząć płatności.", net:"Brak połączenia z serwerem sklepu. Spróbuj za chwilę.", hint:"Po płatności od razu zobaczysz kod licencji i link do pobrania.", off:"Plan chwilowo niedostępny.",
+    pay_free:"Zamów (bez płatności)", hint_free:"Na razie zakup jest bezpłatny — kod licencji dostaniesz od razu po zamówieniu.", mail_opt:"E-mail (opcjonalnie)", free_banner:"Na razie zakup jest bezpłatny — wybierz plan i odbierz licencję od razu.",
+    o_done:"Zamówienie zrealizowane!",
+    s2p_f:"Kliknij „Zamów” — na razie bez płatności.", a1_f:"Wybierz plan, wpisz nick z programu i kliknij „Zamów”. Na razie zakup jest bezpłatny — kod licencji i link do pobrania zobaczysz od razu.",
     o_h:"Twoje zamówienie", o_pending:"Czekamy na potwierdzenie płatności…", o_pending2:"To zwykle trwa kilka sekund. Nie zamykaj tej strony.", o_paid:"Płatność potwierdzona!",
     o_code:"Twój kod licencji", o_how:"W STClient wpisz nick <b>{nick}</b> i ten kod. Kod działa tylko raz.", o_copy:"Kopiuj kod", o_copied:"Skopiowano!", o_dl:"Pobierz STClient",
     o_nodl:"Link do pobrania pojawi się, gdy plik będzie dostępny — napisz w tickecie na Discordzie.", o_used:"Kod z tego zamówienia został już użyty w programie.", o_lost:"Zapisz kod w bezpiecznym miejscu — po aktywacji nie będzie już wyświetlany.",
@@ -505,6 +510,9 @@ const SHOP = {
     nick:"STClient nickname (3–16 characters)", mail:"E-mail (required by the payment operator)", ext:"I am extending an existing license of this nickname", pay:"Pay with Przelewy24",
     wait:"Connecting to payment…", connecting:"Connecting to the payment system…", nick_bad:"Nickname must be 3 to 16 characters.", mail_bad:"Enter a valid e-mail address.",
     err:"Could not start the payment.", net:"Cannot reach the store server. Try again in a moment.", hint:"After payment you will immediately see your license code and download link.", off:"This plan is temporarily unavailable.",
+    pay_free:"Order (no payment)", hint_free:"Purchases are free for now — you will get your license code right after ordering.", mail_opt:"E-mail (optional)", free_banner:"Purchases are free for now — pick a plan and get your license instantly.",
+    o_done:"Order completed!",
+    s2p_f:"Click “Order” — no payment for now.", a1_f:"Pick a plan, enter your in-app nickname and click “Order”. Purchases are free for now — you will see your license code and download link immediately.",
     o_h:"Your order", o_pending:"Waiting for payment confirmation…", o_pending2:"This usually takes a few seconds. Do not close this page.", o_paid:"Payment confirmed!",
     o_code:"Your license code", o_how:"In STClient enter the nickname <b>{nick}</b> and this code. The code works only once.", o_copy:"Copy code", o_copied:"Copied!", o_dl:"Download STClient",
     o_nodl:"The download link will appear when the file is available — open a ticket on Discord.", o_used:"The code from this order has already been used in the app.", o_lost:"Keep the code somewhere safe — it will not be shown after activation.",
@@ -526,18 +534,18 @@ function fillModal(){
   const sf = document.getElementById("shopform"), ol = modal.querySelector("ol"), cp = modal.querySelector(".copy");
   const auto = shopState === "ready", loading = shopState === "loading";
   sf.style.display = auto ? "" : "none";
-  ol.style.display = cp.style.display = (auto || loading) ? "none" : "";
+  ol.style.display = cp.style.display = "none";
+  go.href = "#"; go.removeAttribute("target");
   if (auto) {
-    document.getElementById("l-nick").textContent = sh("nick"); document.getElementById("l-mail").textContent = sh("mail"); document.getElementById("l-ext").textContent = sh("ext");
-    go.href = "#"; go.removeAttribute("target"); go.textContent = sh("pay");
-    if (p.active === false) { go.setAttribute("aria-disabled","true"); note.textContent = sh("off"); } else { go.removeAttribute("aria-disabled"); note.textContent = sh("hint"); }
+    document.getElementById("l-nick").textContent = sh("nick"); document.getElementById("l-mail").textContent = sh(shopFree ? "mail_opt" : "mail"); document.getElementById("l-ext").textContent = sh("ext");
+    go.textContent = sh(shopFree ? "pay_free" : "pay");
+    if (p.active === false) { go.setAttribute("aria-disabled","true"); note.textContent = sh("off"); } else { go.removeAttribute("aria-disabled"); note.textContent = sh(shopFree ? "hint_free" : "hint"); }
   } else if (loading) {
-    go.href = "#"; go.removeAttribute("target"); go.setAttribute("aria-disabled","true"); note.textContent = sh("connecting");
+    go.setAttribute("aria-disabled","true"); note.textContent = sh("connecting");
   } else {
-    go.setAttribute("target","_blank");
-    if (CONFIG.tipply) { go.href = CONFIG.tipply; go.removeAttribute("aria-disabled"); note.textContent = ""; }
-    else { go.href = "#"; go.setAttribute("aria-disabled","true"); note.textContent = T[lang].soon; }
+    go.setAttribute("aria-disabled","true"); note.textContent = T[lang].soon;
   }
+  const fb = document.getElementById("freebanner"); if (fb) { fb.style.display = shopFree && auto ? "" : "none"; fb.textContent = sh("free_banner"); }
   const nv = document.getElementById("nav-order"); if (nv) nv.textContent = sh("nav");
   if (typeof omodal !== "undefined" && omodal.classList.contains("open") && lastJ) renderOrder(lastJ);
 }
@@ -553,7 +561,7 @@ document.getElementById("m-copy").onclick = async (e) => {
 /* ===== sklep automatyczny: zamówienie -> Przelewy24 -> kod licencji i pobranie (serwer licencji) ===== */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cpLen = s => [...s].length;
-function applyShopTexts(){ for (const l of ["pl","en"]) for (const k of ["s1p","s2p","s3p","a1","a2"]) T[l][k] = SHOP[l][k]; }
+function applyShopTexts(){ for (const l of ["pl","en"]) for (const k of ["s1p","s2p","s3p","a1","a2"]) T[l][k] = (shopFree && SHOP[l][k + "_f"]) || SHOP[l][k]; document.querySelector(".pay").style.display = shopFree ? "none" : ""; }
 
 // ceny i dostępność planów pochodzą z serwera (zmieniasz je w STClient Panel); gdy płatności nie są skonfigurowane albo serwer nie odpowiada, strona działa jak dotąd (Tipply)
 (async () => {
@@ -561,7 +569,8 @@ function applyShopTexts(){ for (const l of ["pl","en"]) for (const k of ["s1p","
     const ctl = new AbortController(); setTimeout(() => ctl.abort(), 70000); // darmowy serwer po przerwie budzi się do ~50 s
     const r = await fetch(CONFIG.api + "/v1/shop/plans", { cache: "no-store", signal: ctl.signal });
     const j = await r.json();
-    if (j && j.ok && j.configured) {
+    if (j && j.ok && (j.configured || j.free)) {
+      shopFree = !!j.free;
       for (const [k, p] of Object.entries(j.plans)) {
         if (!PLANS[k]) continue;
         PLANS[k].price = p.pricePln; PLANS[k].active = p.active;
@@ -582,13 +591,22 @@ document.getElementById("m-go").addEventListener("click", async e => {
   const nick = document.getElementById("f-nick").value.trim(), mail = document.getElementById("f-mail").value.trim();
   note.classList.remove("err");
   if (cpLen(nick) < 3 || cpLen(nick) > 16) { note.textContent = sh("nick_bad"); note.classList.add("err"); return; }
-  if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/.test(mail)) { note.textContent = sh("mail_bad"); note.classList.add("err"); return; }
+  if (!(shopFree && mail === "") && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/.test(mail)) { note.textContent = sh("mail_bad"); note.classList.add("err"); return; }
   go.setAttribute("aria-disabled", "true"); note.textContent = sh("wait");
   try {
     const r = await fetch(CONFIG.api + "/v1/shop/order", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ plan: curPlan, nick, email: mail, extend: document.getElementById("f-ext").checked }) });
     const j = await r.json();
-    if (r.ok && j.url) { try { localStorage.setItem("stc_order", JSON.stringify({ id: j.orderId, t: j.token, at: Date.now() })); } catch (err) {} location.href = j.url; return; }
+    if (r.ok && (j.url || j.free)) {
+      const ord = { id: j.orderId, t: j.token, at: Date.now() };
+      try { localStorage.setItem("stc_order", JSON.stringify(ord)); } catch (err) {}
+      if (j.free) { // bez platnosci: zamowienie jest od razu zrealizowane - pokazujemy kod bez przekierowania
+        modal.classList.remove("open"); go.removeAttribute("aria-disabled"); note.textContent = "";
+        const nv = document.getElementById("nav-order"); nv.style.display = ""; nv.textContent = sh("nav"); nv.onclick = ev => { ev.preventDefault(); openOrder(loadSavedOrder()); };
+        openOrder(ord); return;
+      }
+      location.href = j.url; return;
+    }
     note.textContent = j.error || sh("err"); note.classList.add("err");
   } catch (err) { note.textContent = sh("net"); note.classList.add("err"); }
   go.removeAttribute("aria-disabled");
@@ -617,7 +635,7 @@ function renderOrder(j){
   if (!j || j.status === "pending") h = '<div class="ostat"><span class="dot"></span>' + esc(sh("o_pending")) + '</div><p class="note">' + esc(sh("o_pending2")) + '</p>' + (polls > 40 ? '<p class="note">' + esc(sh("o_wait_long")) + '</p>' : "");
   else if (j.error || j.netError) h = '<p class="err">' + esc(sh("o_err")) + '</p>';
   else if (j.status === "paid") {
-    h = '<div class="ostat ok"><span class="dot"></span>' + esc(sh("o_paid")) + '</div>';
+    h = '<div class="ostat ok"><span class="dot"></span>' + esc(sh(j.free ? "o_done" : "o_paid")) + '</div>';
     if (j.mode === "extend") h += '<p>' + esc(sh("o_ext")) + " " + (j.lifetime ? esc(sh("o_forever")) : esc(sh("o_until")) + " <b>" + esc(new Date(j.licenseExpires).toLocaleString(lang === "pl" ? "pl-PL" : "en-GB")) + "</b>") + "</p>";
     else if (j.code) h += "<div>" + esc(sh("o_code")) + '</div><div class="codebig">' + esc(j.code) + "</div><p>" + sh("o_how").replace("{nick}", esc(j.nick)) + "</p>" + (j.lifetime ? "<p>" + esc(sh("o_forever")) + "</p>" : "") + '<p class="note">' + esc(sh("o_lost")) + "</p>";
     else if (j.used) h += "<p>" + esc(sh("o_used")) + "</p>";
