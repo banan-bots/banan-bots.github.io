@@ -280,6 +280,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
   </section>
 
   <section id="cennik">
+    <span id="licencje" style="position:relative;top:-80px"></span>
     <div class="wrap">
       <div class="head reveal">
         <div class="eyebrow" data-i="pr_eye">Cennik</div>
@@ -490,16 +491,16 @@ let shopState = "loading"; // loading = sprawdzamy serwer sklepu, ready = zakup 
 let shopFree = false;      // true = zakup bez platnosci (wlacza serwer, np. dopoki Przelewy24 nie jest podlaczone)
 const SHOP = {
   pl: {
-    nick:"Wybierz swój nick (3–16 znaków) — wpiszesz go w STClient razem z kodem", mail:"E-mail (wymaga go operator płatności)", ext:"Przedłużam istniejącą licencję tego nicka", pay:"Zapłać przez Przelewy24",
+    nick:"Nick konta (3–16 znaków) — to tylko etykieta; w grze możesz mieć inny i zmienić go później bez utraty licencji", mail:"E-mail (wymaga go operator płatności)", ext:"Przedłużam istniejącą licencję (rozpoznam ją po tym e-mailu)", pay:"Zapłać przez Przelewy24",
     wait:"Łączenie z płatnością…", connecting:"Łączenie z systemem płatności…", nick_bad:"Nick musi mieć od 3 do 16 znaków.", mail_bad:"Podaj poprawny adres e-mail.",
     err:"Nie udało się rozpocząć płatności.", net:"Brak połączenia z serwerem sklepu. Spróbuj za chwilę.", hint:"Po płatności od razu zobaczysz kod licencji i link do pobrania.", off:"Plan chwilowo niedostępny.",
     pay_free:"Zamów (bez płatności)", hint_free:"Na razie zakup jest bezpłatny — kod licencji dostaniesz od razu po zamówieniu.", mail_opt:"E-mail (opcjonalnie)", free_banner:"Na razie zakup jest bezpłatny — wybierz plan i odbierz licencję od razu.",
     o_done:"Zamówienie zrealizowane!", o_mailing:"Wysyłamy kod i link także na Twój e-mail…", o_mailed:"Kod i link wysłaliśmy też na Twój adres e-mail.", o_resend:"Wyślij e-mail ponownie", o_resent:"Wysłano!", o_resend_err:"Nie udało się wysłać. Spróbuj później.",
     s2p_f:"Kliknij „Zamów” — na razie bez płatności.", a1_f:"Wybierz plan, wybierz swój nick (wpiszesz go w programie razem z kodem) i kliknij „Zamów”. Na razie zakup jest bezpłatny — kod licencji i link do pobrania zobaczysz od razu.",
     o_h:"Twoje zamówienie", o_pending:"Czekamy na potwierdzenie płatności…", o_pending2:"To zwykle trwa kilka sekund. Nie zamykaj tej strony.", o_paid:"Płatność potwierdzona!",
-    o_code:"Twój kod licencji", o_how:"W STClient wpisz nick <b>{nick}</b> i ten kod. Kod działa tylko raz.", o_copy:"Kopiuj kod", o_copied:"Skopiowano!", o_dl:"Pobierz STClient",
+    o_code:"Twój kod licencji", o_how:"W STClient wpisz dowolny nick (np. <b>{nick}</b>) i ten kod – nick możesz później zmienić bez utraty licencji. Kod działa tylko raz.", o_copy:"Kopiuj kod", o_copied:"Skopiowano!", o_dl:"Pobierz STClient",
     o_nodl:"Link do pobrania pojawi się, gdy plik będzie dostępny — napisz w tickecie na Discordzie.", o_used:"Kod z tego zamówienia został już użyty w programie.", o_lost:"Zapisz kod w bezpiecznym miejscu — po aktywacji nie będzie już wyświetlany.",
-    o_ext:"Licencja przedłużona.", o_until:"Ważna do:", o_forever:"Licencja na zawsze.", o_expired:"Zamówienie wygasło albo płatność nie została dokończona.", o_retry:"Kup ponownie",
+    o_ext:"Licencja przedłużona.", o_pkg:"Pakiet:", o_valid:"Ważność:", o_after:"{d} dni od aktywacji", o_more:"Kup kolejny plan albo przedłuż licencję", o_until:"Ważna do:", o_forever:"Licencja na zawsze.", o_expired:"Zamówienie wygasło albo płatność nie została dokończona.", o_retry:"Kup ponownie",
     o_ref:"To zamówienie zostało zwrócone.", o_err:"Nie można odczytać zamówienia. Sprawdź połączenie i odśwież stronę.", o_wait_long:"Płatność jeszcze nie dotarła. Jeśli już zapłaciłeś, poczekaj chwilę i odśwież stronę — zamówienie jest zapisane w tej przeglądarce (menu „Moje zamówienie”).", nav:"Moje zamówienie",
     s1p:"Kliknij „Kup teraz” i wybierz swój nick (wpiszesz go później w STClient razem z kodem) oraz podaj e-mail.", s2p:"Zapłać BLIK-iem, przelewem albo kartą na bezpiecznej stronie Przelewy24.",
     s3p:"Kod licencji i link do pobrania pojawiają się od razu po płatności — wpisz nick i kod w STClient.",
@@ -507,16 +508,16 @@ const SHOP = {
     a2:"Automatycznie, zaraz po potwierdzeniu płatności. Rangę 💎 Klient na Discordzie możesz odebrać w tickecie, podając swój nick."
   },
   en: {
-    nick:"Choose your nickname (3–16 characters) — you will enter it in STClient together with the code", mail:"E-mail (required by the payment operator)", ext:"I am extending an existing license of this nickname", pay:"Pay with Przelewy24",
+    nick:"Account nickname (3–16 characters) — just a label; your in-game name can differ and you can change it later without losing the license", mail:"E-mail (required by the payment operator)", ext:"I am extending an existing license (found by this e-mail)", pay:"Pay with Przelewy24",
     wait:"Connecting to payment…", connecting:"Connecting to the payment system…", nick_bad:"Nickname must be 3 to 16 characters.", mail_bad:"Enter a valid e-mail address.",
     err:"Could not start the payment.", net:"Cannot reach the store server. Try again in a moment.", hint:"After payment you will immediately see your license code and download link.", off:"This plan is temporarily unavailable.",
     pay_free:"Order (no payment)", hint_free:"Purchases are free for now — you will get your license code right after ordering.", mail_opt:"E-mail (optional)", free_banner:"Purchases are free for now — pick a plan and get your license instantly.",
     o_done:"Order completed!", o_mailing:"We are also sending the code and link to your e-mail…", o_mailed:"We also sent the code and link to your e-mail.", o_resend:"Resend e-mail", o_resent:"Sent!", o_resend_err:"Could not send. Try again later.",
     s2p_f:"Click “Order” — no payment for now.", a1_f:"Pick a plan, choose your nickname (you will enter it in the app with the code) and click “Order”. Purchases are free for now — you will see your license code and download link immediately.",
     o_h:"Your order", o_pending:"Waiting for payment confirmation…", o_pending2:"This usually takes a few seconds. Do not close this page.", o_paid:"Payment confirmed!",
-    o_code:"Your license code", o_how:"In STClient enter the nickname <b>{nick}</b> and this code. The code works only once.", o_copy:"Copy code", o_copied:"Copied!", o_dl:"Download STClient",
+    o_code:"Your license code", o_how:"In STClient enter any nickname (e.g. <b>{nick}</b>) and this code – you can change the nickname later without losing the license. The code works only once.", o_copy:"Copy code", o_copied:"Copied!", o_dl:"Download STClient",
     o_nodl:"The download link will appear when the file is available — open a ticket on Discord.", o_used:"The code from this order has already been used in the app.", o_lost:"Keep the code somewhere safe — it will not be shown after activation.",
-    o_ext:"License extended.", o_until:"Valid until:", o_forever:"Lifetime license.", o_expired:"The order expired or the payment was not completed.", o_retry:"Buy again",
+    o_ext:"License extended.", o_pkg:"Package:", o_valid:"Validity:", o_after:"{d} days from activation", o_more:"Buy another plan or extend your license", o_until:"Valid until:", o_forever:"Lifetime license.", o_expired:"The order expired or the payment was not completed.", o_retry:"Buy again",
     o_ref:"This order has been refunded.", o_err:"Cannot read the order. Check your connection and refresh the page.", o_wait_long:"The payment has not arrived yet. If you already paid, wait a moment and refresh — the order is saved in this browser (“My order” menu).", nav:"My order",
     s1p:"Click “Buy now”, choose your nickname (you will enter it in STClient together with the code) and your e-mail.", s2p:"Pay with BLIK, bank transfer or card on the secure Przelewy24 page.",
     s3p:"Your license code and download link appear right after payment — enter the nickname and code in STClient.",
@@ -640,6 +641,11 @@ function renderOrder(j){
     if (j.mode === "extend") h += '<p>' + esc(sh("o_ext")) + " " + (j.lifetime ? esc(sh("o_forever")) : esc(sh("o_until")) + " <b>" + esc(new Date(j.licenseExpires).toLocaleString(lang === "pl" ? "pl-PL" : "en-GB")) + "</b>") + "</p>";
     else if (j.code) h += "<div>" + esc(sh("o_code")) + '</div><div class="codebig">' + esc(j.code) + "</div><p>" + sh("o_how").replace("{nick}", esc(j.nick)) + "</p>" + (j.lifetime ? "<p>" + esc(sh("o_forever")) + "</p>" : "") + '<p class="note">' + esc(sh("o_lost")) + "</p>";
     else if (j.used) h += "<p>" + esc(sh("o_used")) + "</p>";
+    {
+      const valid = j.lifetime ? sh("o_forever").replace(/\.$/, "") : j.licenseExpires ? new Date(j.licenseExpires).toLocaleDateString(lang === "pl" ? "pl-PL" : "en-GB") : sh("o_after").replace("{d}", j.days);
+      h += '<p class="note">' + esc(sh("o_pkg")) + " <b>" + esc(j.plan) + "</b> · " + esc(sh("o_valid")) + " <b>" + esc(valid) + "</b></p>";
+      h += '<p class="note"><a href="#cennik" id="o-pricing">' + esc(sh("o_more")) + " →</a></p>";
+    }
     h += '<div class="obtns">' + (j.code ? '<button class="btn btn-ghost" id="o-copy">' + esc(sh("o_copy")) + "</button>" : "") +
       (j.canDownload ? '<a class="btn btn-main" href="' + esc(dl) + '">' + esc(sh("o_dl")) + "</a>" : '<p class="note">' + esc(sh("o_nodl")) + "</p>") + "</div>" +
       (j.canEmail ? '<p class="note">' + esc(sh(j.emailSent ? "o_mailed" : "o_mailing")) + '</p><div class="obtns"><button class="btn btn-ghost btn-sm" id="o-resend">' + esc(sh("o_resend")) + "</button></div>" : "");
@@ -648,6 +654,7 @@ function renderOrder(j){
   else h = "<p>" + esc(sh("o_expired")) + '</p><div class="obtns"><button class="btn btn-main" id="o-retry">' + esc(sh("o_retry")) + "</button></div>";
   obody.innerHTML = h;
   const c = document.getElementById("o-copy"); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(j.code); c.textContent = sh("o_copied"); } catch (e) {} };
+  const pl2 = document.getElementById("o-pricing"); if (pl2) pl2.onclick = () => { closeOrder(); };
   const rs = document.getElementById("o-resend"); if (rs) rs.onclick = async () => { rs.setAttribute("aria-disabled", "true"); try { const r = await fetch(CONFIG.api + "/v1/shop/order/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: curOrder.id, t: curOrder.t }) }); rs.textContent = sh(r.ok ? "o_resent" : "o_resend_err"); } catch (e) { rs.textContent = sh("o_resend_err"); } setTimeout(() => { rs.textContent = sh("o_resend"); rs.removeAttribute("aria-disabled"); }, 4000); };
   const rt = document.getElementById("o-retry"); if (rt) rt.onclick = () => { closeOrder(); location.hash = "#cennik"; };
 }
