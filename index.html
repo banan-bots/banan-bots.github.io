@@ -494,7 +494,7 @@ const SHOP = {
     wait:"Łączenie z płatnością…", connecting:"Łączenie z systemem płatności…", nick_bad:"Nick musi mieć od 3 do 16 znaków.", mail_bad:"Podaj poprawny adres e-mail.",
     err:"Nie udało się rozpocząć płatności.", net:"Brak połączenia z serwerem sklepu. Spróbuj za chwilę.", hint:"Po płatności od razu zobaczysz kod licencji i link do pobrania.", off:"Plan chwilowo niedostępny.",
     pay_free:"Zamów (bez płatności)", hint_free:"Na razie zakup jest bezpłatny — kod licencji dostaniesz od razu po zamówieniu.", mail_opt:"E-mail (opcjonalnie)", free_banner:"Na razie zakup jest bezpłatny — wybierz plan i odbierz licencję od razu.",
-    o_done:"Zamówienie zrealizowane!",
+    o_done:"Zamówienie zrealizowane!", o_mailing:"Wysyłamy kod i link także na Twój e-mail…", o_mailed:"Kod i link wysłaliśmy też na Twój adres e-mail.", o_resend:"Wyślij e-mail ponownie", o_resent:"Wysłano!", o_resend_err:"Nie udało się wysłać. Spróbuj później.",
     s2p_f:"Kliknij „Zamów” — na razie bez płatności.", a1_f:"Wybierz plan, wybierz swój nick (wpiszesz go w programie razem z kodem) i kliknij „Zamów”. Na razie zakup jest bezpłatny — kod licencji i link do pobrania zobaczysz od razu.",
     o_h:"Twoje zamówienie", o_pending:"Czekamy na potwierdzenie płatności…", o_pending2:"To zwykle trwa kilka sekund. Nie zamykaj tej strony.", o_paid:"Płatność potwierdzona!",
     o_code:"Twój kod licencji", o_how:"W STClient wpisz nick <b>{nick}</b> i ten kod. Kod działa tylko raz.", o_copy:"Kopiuj kod", o_copied:"Skopiowano!", o_dl:"Pobierz STClient",
@@ -511,7 +511,7 @@ const SHOP = {
     wait:"Connecting to payment…", connecting:"Connecting to the payment system…", nick_bad:"Nickname must be 3 to 16 characters.", mail_bad:"Enter a valid e-mail address.",
     err:"Could not start the payment.", net:"Cannot reach the store server. Try again in a moment.", hint:"After payment you will immediately see your license code and download link.", off:"This plan is temporarily unavailable.",
     pay_free:"Order (no payment)", hint_free:"Purchases are free for now — you will get your license code right after ordering.", mail_opt:"E-mail (optional)", free_banner:"Purchases are free for now — pick a plan and get your license instantly.",
-    o_done:"Order completed!",
+    o_done:"Order completed!", o_mailing:"We are also sending the code and link to your e-mail…", o_mailed:"We also sent the code and link to your e-mail.", o_resend:"Resend e-mail", o_resent:"Sent!", o_resend_err:"Could not send. Try again later.",
     s2p_f:"Click “Order” — no payment for now.", a1_f:"Pick a plan, choose your nickname (you will enter it in the app with the code) and click “Order”. Purchases are free for now — you will see your license code and download link immediately.",
     o_h:"Your order", o_pending:"Waiting for payment confirmation…", o_pending2:"This usually takes a few seconds. Do not close this page.", o_paid:"Payment confirmed!",
     o_code:"Your license code", o_how:"In STClient enter the nickname <b>{nick}</b> and this code. The code works only once.", o_copy:"Copy code", o_copied:"Copied!", o_dl:"Download STClient",
@@ -627,6 +627,7 @@ async function pollOrder(){
     if (!r.ok) { lastJ = { error: true }; renderOrder(lastJ); return; }
     lastJ = j; renderOrder(j);
     if (j.status === "pending" && ++polls < 200) pollTimer = setTimeout(pollOrder, 3000);
+    else if (j.status === "paid" && j.canEmail && !j.emailSent && ++polls < 6) pollTimer = setTimeout(pollOrder, 2500);
   } catch (e) { lastJ = { netError: true }; renderOrder(lastJ); if (++polls < 200) pollTimer = setTimeout(pollOrder, 5000); }
 }
 function renderOrder(j){
@@ -640,12 +641,14 @@ function renderOrder(j){
     else if (j.code) h += "<div>" + esc(sh("o_code")) + '</div><div class="codebig">' + esc(j.code) + "</div><p>" + sh("o_how").replace("{nick}", esc(j.nick)) + "</p>" + (j.lifetime ? "<p>" + esc(sh("o_forever")) + "</p>" : "") + '<p class="note">' + esc(sh("o_lost")) + "</p>";
     else if (j.used) h += "<p>" + esc(sh("o_used")) + "</p>";
     h += '<div class="obtns">' + (j.code ? '<button class="btn btn-ghost" id="o-copy">' + esc(sh("o_copy")) + "</button>" : "") +
-      (j.canDownload ? '<a class="btn btn-main" href="' + esc(dl) + '">' + esc(sh("o_dl")) + "</a>" : '<p class="note">' + esc(sh("o_nodl")) + "</p>") + "</div>";
+      (j.canDownload ? '<a class="btn btn-main" href="' + esc(dl) + '">' + esc(sh("o_dl")) + "</a>" : '<p class="note">' + esc(sh("o_nodl")) + "</p>") + "</div>" +
+      (j.canEmail ? '<p class="note">' + esc(sh(j.emailSent ? "o_mailed" : "o_mailing")) + '</p><div class="obtns"><button class="btn btn-ghost btn-sm" id="o-resend">' + esc(sh("o_resend")) + "</button></div>" : "");
   }
   else if (j.status === "refunded") h = "<p>" + esc(sh("o_ref")) + "</p>";
   else h = "<p>" + esc(sh("o_expired")) + '</p><div class="obtns"><button class="btn btn-main" id="o-retry">' + esc(sh("o_retry")) + "</button></div>";
   obody.innerHTML = h;
   const c = document.getElementById("o-copy"); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(j.code); c.textContent = sh("o_copied"); } catch (e) {} };
+  const rs = document.getElementById("o-resend"); if (rs) rs.onclick = async () => { rs.setAttribute("aria-disabled", "true"); try { const r = await fetch(CONFIG.api + "/v1/shop/order/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: curOrder.id, t: curOrder.t }) }); rs.textContent = sh(r.ok ? "o_resent" : "o_resend_err"); } catch (e) { rs.textContent = sh("o_resend_err"); } setTimeout(() => { rs.textContent = sh("o_resend"); rs.removeAttribute("aria-disabled"); }, 4000); };
   const rt = document.getElementById("o-retry"); if (rt) rt.onclick = () => { closeOrder(); location.hash = "#cennik"; };
 }
 (function(){
